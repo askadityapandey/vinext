@@ -1,0 +1,40 @@
+name: Validate Pages API body read errors
+on:
+  push:
+    branches: [codex/validate-pages-api-body-read-errors]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - name: Verify regression tests fail on the unchanged implementation
+        shell: bash
+        run: |
+          set -euo pipefail
+          files=(packages/vinext/src/server/api-handler.ts packages/vinext/src/server/pages-node-compat.ts)
+          for file in "${files[@]}"; do
+            git show ed7da08ae562b629ad71ab5e2a30b55f23784e3b:"$file" > "$file"
+          done
+          set +e
+          vp test run tests/pages-bodyparser-config.test.ts -t 'returns 400.*(upload|failed)' --reporter=json --outputFile=/tmp/body-read-baseline.json > /tmp/body-read-baseline.log 2>&1
+          result=$?
+          set -e
+          cat /tmp/body-read-baseline.log
+          git restore -- "${files[@]}"
+          test "$result" -ne 0
+          node -e 'const fs=require("node:fs");const r=JSON.parse(fs.readFileSync("/tmp/body-read-baseline.json","utf8"));const failed=r.testResults.flatMap(t=>t.assertionResults).filter(t=>t.status==="failed");if(r.numFailedTests!==4||r.numPassedTests!==0||failed.length!==4)throw new Error(JSON.stringify(r));console.log("Confirmed all four upload-failure regressions fail on the unchanged implementation");'
+      - name: Run related body parser and API tests with the fix
+        run: vp test run tests/pages-bodyparser-config.test.ts tests/api-handler.test.ts tests/pages-node-compat.test.ts
+      - name: Run repository static checks
+        run: vp run check
+      - name: Verify patch whitespace
+        run: git diff --check ed7da08ae562b629ad71ab5e2a30b55f23784e3b HEAD
+
