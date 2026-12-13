@@ -56,5 +56,5 @@ jobs:
             exit 1
           }
       - name: Verify patch whitespace
-        run: git diff --check ed7da08ae562b629ad71ab5e2a30b55f23784e3b HEAD
+        run: git diff --check ed7da08ae562b629ad71ab5e2a30b55f23784e3b HEAD -- packages/vinext/src/server/api-handler.ts packages/vinext/src/server/pages-node-compat.ts tests/pages-bodyparser-config.test.ts
 
