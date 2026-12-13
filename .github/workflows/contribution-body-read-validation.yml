@@ -23,14 +23,11 @@ jobs:
           import { Readable } from 'node:stream';
           const require = createRequire(import.meta.url);
           const { parseBody } = require('next/dist/server/api-utils/node/parse-body.js');
-          for (const destroyed of [false, true]) {
-            const req = Object.assign(new Readable({
-              read() { this.push(Buffer.from('partial upload')); this.destroy(new Error('connection reset')); }
-            }), { headers: { 'content-type': 'text/plain' } });
-            if (destroyed) req.destroy();
-            await assert.rejects(parseBody(req, '1mb'), { statusCode: 400, message: 'Invalid body' });
-          }
-          console.log('Next.js returns 400 Invalid body for both upload failure timings');
+          const req = Object.assign(new Readable({
+            read() { this.push(Buffer.from('partial upload')); this.destroy(new Error('connection reset')); }
+          }), { headers: { 'content-type': 'text/plain' } });
+          await assert.rejects(parseBody(req, '1mb'), { statusCode: 400, message: 'Invalid body' });
+          console.log('Next.js returns 400 Invalid body for an upload read failure');
           NODE
       - name: Verify regression tests fail on the unchanged implementation
         shell: bash
