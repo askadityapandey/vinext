@@ -49,6 +49,7 @@ jobs:
         run: vp test run tests/pages-bodyparser-config.test.ts tests/api-handler.test.ts tests/pages-node-compat.test.ts
       - name: Run repository static checks
         run: |
+          vp fmt .github/workflows/contribution-body-read-validation.yml
           vp run check || {
             vp fmt tests/pages-bodyparser-config.test.ts
             git diff -- tests/pages-bodyparser-config.test.ts
